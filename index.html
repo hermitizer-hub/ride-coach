@@ -5,60 +5,61 @@
 <title>Live ride coach</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<!-- This policy stops the page from sending anything anywhere: no network requests at all. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- This policy lets the page load its own voice recordings and nothing else. It cannot contact any other site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{color-scheme:light dark;--wood:light-dark(#e2b074,#23170d);--plank:light-dark(#c98f50,#3a2615);--ink:light-dark(#1a120a,#f6e3c8);--field:light-dark(#17548f,#0f3a66);--on:#fff;--red:light-dark(#c4161c,#ff5a4f);--card:light-dark(#f7e6cd,#33220f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--wood);color:var(--ink);font:17px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
-main{max-width:560px;margin:auto;padding:12px 16px 32px;display:grid;gap:12px}
-h1,h2,button,select,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
-h1{font-size:32px;line-height:1;margin:0;font-weight:800}
-header{display:flex;gap:12px;align-items:center;justify-content:space-between}
-select,input{font-size:18px;height:46px;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:6px;padding:0 10px;width:100%}
-header select{width:auto;max-width:62%}
-#track{position:relative}
+:root{color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--ink:#fff;--mute:#a1a1a6;--line:#38383a;--go:#30d158;--heart:#ff5c7a;--power:#ffd60a;--cad:#5ac8fa;--hot:#ff9f0a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));display:grid;gap:14px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:48px}
+h1{font-size:30px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.02em}
+select,input,textarea{font:inherit;min-height:48px;border:0;background:var(--card2);color:var(--ink);border-radius:12px;padding:0 14px;width:100%}
+textarea{padding:12px 14px;resize:vertical}
+header select{width:auto;max-width:60%;font-weight:600}
+#track{position:relative;max-width:min(330px,82vw);width:100%;margin:2px auto 0}
 svg{display:block;width:100%;height:auto}
-#mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--on);padding:0 20%}
-#mid h2{margin:0;font-size:24px;line-height:1.05;font-weight:700}
-#clock{font-size:68px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
-#watts{font-size:20px;font-weight:700}
-#next{margin:0;font-weight:600}
+#mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 14%}
+#mid h2{margin:0;font-size:20px;line-height:1.15;font-weight:600;color:var(--mute)}
+#clock{font-size:74px;line-height:1.05;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#clock.long{font-size:58px}
+#watts{font-size:20px;font-weight:600;color:var(--power)}
+#next{margin:0;text-align:center;color:var(--mute);font-size:16px}
 #bars{display:flex;align-items:end;height:44px;gap:2px}
-#bars i{background:var(--plank);display:block;border-radius:2px 2px 0 0}
-#bars i.done{opacity:.45}#bars i.now{background:var(--red)}
-#say{background:var(--card);border-radius:10px;padding:14px 16px;font-size:21px;line-height:1.3;font-weight:600;min-height:96px;margin:0}
-#say.wait{opacity:.6}
-.row{display:grid;gap:8px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#bars i{background:#48484a;display:block;border-radius:3px;min-width:2px}
+#bars i.done{background:#2f2f31}#bars i.now{background:var(--go)}
+#say{background:var(--card);border-radius:20px;padding:18px 20px;font-size:22px;line-height:1.32;font-weight:600;letter-spacing:-.01em;min-height:98px;margin:0;display:grid;align-items:center}
+.row{display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 #hr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-button{font-size:22px;font-weight:700;min-height:56px;border:0;border-radius:8px;background:var(--plank);color:var(--ink);padding:4px 6px;touch-action:manipulation;line-height:1.05}
-button.main{background:var(--red);color:light-dark(#fff,#23170d);font-size:28px;min-height:68px}
-button.blue{background:var(--field);color:#fff}
-header button.main{font-size:22px;min-height:46px;padding:0 22px}#ask{grid-auto-flow:column}
-button:active{filter:brightness(.85)}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-p.lab{margin:4px 0 -4px;font-weight:600}
-small,.note{font-size:15px}
-.note{margin:0}
-form{display:flex;gap:8px}form button{flex:none;padding:0 18px;min-height:46px}
+button{font:600 18px/1.15 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif;min-height:54px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);padding:6px 8px;touch-action:manipulation;transition:transform .12s,background .2s}
+button.main{background:var(--go);color:#00260c;font-size:21px;min-height:60px}
+button.blue{background:#0a5fd0;color:#fff}
+#quit,#qy{background:#c9302c;color:#fff}header button#quit{font-size:17px;min-height:44px;padding:0 20px;border-radius:22px}
+button:active{transform:scale(.97);background:#48484a}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
+p.lab{margin:6px 2px -4px;font-weight:600;font-size:15px;color:var(--mute)}
+.note{margin:0;font-size:15px;color:var(--mute)}
+summary{cursor:pointer;min-height:32px}
 [hidden]{display:none!important}
-#nums div{text-align:center;background:var(--card);border-radius:8px;padding:6px}#nums b{display:block;font:800 40px/1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
-.tools button{font-size:18px;min-height:46px}
+#nums div{text-align:center;background:var(--card);border-radius:18px;padding:12px 4px 10px;font-size:15px;font-weight:600;color:var(--mute)}
+#nums b{display:block;font-size:44px;line-height:1.05;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#nh{color:var(--heart)}#nw{color:var(--power)}#nc{color:var(--cad)}
+#cbh.on,#cbt.on{color:var(--go)}
+.tools button{font-size:16px;min-height:48px}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Live coach</h1><select id="ride" aria-label="Workout"></select><button id="quit" class="main" hidden>Quit</button></header><div id="ask" class="row" hidden><button id="qy" class="main">Yes, quit</button><button id="qn">Keep riding</button></div>
+<header><h1>Coach</h1><select id="ride" aria-label="Workout"></select><button id="quit" class="main" hidden>Quit</button></header><div id="ask" class="row" hidden><button id="qy" class="main">Yes, quit</button><button id="qn">Keep riding</button></div>
 <div id="track">
-<svg viewBox="0 0 400 270" aria-hidden="true">
-<rect x="4" y="4" width="392" height="262" rx="131" fill="var(--plank)"/>
-<rect x="12" y="12" width="376" height="246" rx="123" fill="none" stroke="var(--wood)" stroke-width="2"/>
-<rect x="36" y="36" width="328" height="198" rx="99" fill="var(--field)"/>
-<rect id="lane" x="24" y="24" width="352" height="222" rx="111" fill="none" stroke="var(--ink)" stroke-opacity=".25" stroke-width="3"/>
-<path id="run" d="M200 246H135A111 111 0 0 1 135 24H265A111 111 0 0 1 265 246H200" fill="none" stroke="var(--red)" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
-<circle id="dot" cx="200" cy="246" r="10" fill="#fff" stroke="#1a120a" stroke-width="3"/>
+<svg viewBox="0 0 300 300" aria-hidden="true">
+<circle cx="150" cy="150" r="134" fill="none" stroke="#1c1c1e" stroke-width="16"/>
+<path id="run" d="M150 16A134 134 0 1 1 149.99 16" fill="none" stroke="var(--go)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+<circle id="dot" cx="150" cy="16" r="5" fill="#fff"/>
 </svg>
 <div id="mid"><h2 id="label">Ready</h2><div id="clock" class="big">0:00</div><div id="watts" class="big"></div></div>
 </div>
@@ -81,9 +82,9 @@ form{display:flex;gap:8px}form button{flex:none;padding:0 18px;min-height:46px}
 <button id="brk">I took a break</button>
 <div id="mins" class="row tools" hidden></div>
 </section>
-<details class="note" id="add"><summary>Add workouts</summary><div style="display:grid;gap:8px;padding-top:8px"><p class="note">Paste the link or code Claude gave you. It stays on this phone.</p><textarea id="wt" rows="3" aria-label="Workout link or code" style="font:inherit;width:100%;border-radius:8px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:8px"></textarea><button id="wa" class="blue">Load workouts</button><p class="note" id="wm" aria-live="polite"></p></div></details>
-<section id="done" hidden style="display:grid;gap:8px"><p class="lab">Your ride, to paste to Claude</p><textarea id="sum" rows="6" readonly style="font:inherit;width:100%;padding:10px;border-radius:8px;border:2px solid var(--ink);background:var(--card);color:var(--ink)"></textarea><button id="copy" class="blue">Copy</button></section>
-<label id="pvl" class="note" hidden style="display:grid;gap:6px">Phone voice (pick one to hear it)<select id="pv" style="font:inherit;font-size:18px;min-height:48px;padding:8px;width:100%;box-sizing:border-box;border-radius:8px;background:var(--card);color:var(--ink)"></select></label>
+<details class="note" id="add"><summary>Add workouts</summary><div style="display:grid;gap:8px;padding-top:8px"><p class="note">Paste the link or code Claude gave you. It stays on this phone.</p><textarea id="wt" rows="3" aria-label="Workout link or code"></textarea><button id="wa" class="blue">Load workouts</button><p class="note" id="wm" aria-live="polite"></p></div></details>
+<section id="done" hidden style="display:grid;gap:8px"><p class="lab">Your ride, to paste to Claude</p><textarea id="sum" rows="6" readonly></textarea><button id="copy" class="blue">Copy</button></section>
+<label id="pvl" class="note" style="display:grid;gap:6px">Voice (pick one to hear it)<select id="pv"></select></label>
 <p class="note" id="vs">Voice: not tested yet</p>
 <p class="note" id="info">On iPhone, check the silent switch and turn the volume up. Took a break? Leave this running and tap &ldquo;I took a break&rdquo; when you are back. Stops if your phone locks: set Auto-Lock to Never while you ride. Sharp pain, dizziness or chest discomfort? Stop riding and get help.</p>
 </main>
@@ -116,49 +117,131 @@ const ODD=/albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hy
 const rank=v=>{const n=v.name+" "+v.voiceURI;return(/premium/i.test(n)?60:/enhanced/i.test(n)?50:/siri/i.test(n)?45:0)+(/samantha/i.test(n)?25:/\b(ava|evan|nathan|zoe|allison|tom|aaron|nicky|daniel|karen|moira)\b/i.test(n)?20:0)+(/en[-_]US/i.test(v.lang)?6:0)+(v.default?2:0)-(ODD.test(n)?100:0)};
 function english(){return syn?syn.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a)):[]}
 function best(){const l=english();return l.find(v=>v.voiceURI==myV)||l[0]}
-function voices(){const l=english().filter(v=>!ODD.test(v.name+" "+v.voiceURI)),sel=$("pv");$("pvl").hidden=l.length<2;const b=best();sel.replaceChildren(...l.map(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=v.name+" ("+v.lang+")"+(/premium|enhanced/i.test(v.voiceURI)&&!/premium|enhanced/i.test(v.name)?" enhanced":"");o.selected=v==b;return o}));diag.voices=l.slice(0,40).map(v=>v.name+"|"+v.lang+"|"+v.voiceURI).join("\n")}
+function voices(){const l=english().filter(v=>!ODD.test(v.name+" "+v.voiceURI)),sel=$("pv");const b=best();const rec=document.createElement("option");rec.value="recorded";rec.textContent="Recorded coach (best)";rec.selected=recorded;sel.replaceChildren(rec,...l.map(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=v.name+" ("+v.lang+")"+(/premium|enhanced/i.test(v.voiceURI)&&!/premium|enhanced/i.test(v.name)?" enhanced":"");o.selected=!recorded&&v==b;return o}));diag.voices=l.slice(0,40).map(v=>v.name+"|"+v.lang+"|"+v.voiceURI).join("\n")}
 if(syn){try{syn.addEventListener("voiceschanged",voices)}catch{}setTimeout(voices,300);setTimeout(voices,2500)}
 function prime(){if(syn)try{syn.cancel();const u=new SpeechSynthesisUtterance(" ");u.volume=0;syn.speak(u)}catch{}}
 function phone(text,why){if(!syn){report("none available here ("+why+")");return}
  try{syn.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=1.02;const v=best();if(v){u.voice=v;u.lang=v.lang}diag.using=v?v.name:"phone default";
   u.onstart=()=>report("phone voice "+diag.using+" is speaking"+(why?" ("+why+")":""));u.onerror=e=>{if(!/interrupted|canceled/.test(e.error))report("phone voice failed: "+e.error)};self.keep=u;syn.speak(u)}catch(e){report("phone voice failed: "+e.message)}}
-let spokeAt=0;
-function speak(text){$("say").textContent=text;spokeAt=Date.now();phone(text,"")}
-const FUN=["Zwift gives you avatars and drops. I give you attention. You're welcome.","The scenery is fake but the watts are real.","Shoulders down, jaw loose, hands soft. There you go.","Somewhere it's raining on someone doing exactly this ride outside.","Nobody ever finished one of these and wished they'd stayed on the couch.","Quiet work today, loud work in spring. That's the deal.","If anyone walks in, look like you're suffering. It buys sympathy.","Remember, the bike can't go anywhere and neither can you. Make friends with it.","Real roads are just this with worse Wi-Fi.","I'd ride along, but I have no legs. It's a whole thing.","Start working on the Strava title. That's half the training load.","Sip something. I'll wait. I've got nowhere to be.","That trainer has now gone further than most cars. Still in the same room, though.","Deep breath in, long breath out. Free speed, tax deductible."];
-const HELLO=["Clipped in and rolling. Easy start, nothing to prove yet.","There we go. Legs first, ego later.","And we're off. Let the legs wake up in their own time.","Good to have company. Spin easy and let's get into it."];
-function talk(ev){const p=at(now()),L1=S&&S.done||[],h=mean(1,10),h4=mean(1,60,240),c=mean(3,20),n=x=>Math.round(x);
+// ---- recorded coach voice: short clips joined together, with the phone's voice as the backup ----
+// {x.b} beats, {x.r} rpm, {x.w} watts, {x.m} minutes, {x.s} seconds, {x.n} bare number, {x.k} block name
+const BANK={
+hello:["Clipped in and rolling. Easy start, nothing to prove yet.","There we go. Legs first, ego later.","And we're off. Let the legs wake up in their own time.","Good to have company. Spin easy and let's get into it.","Here we are again. Same bike, same wall, better legs.","Rolling. I'll do the talking, you do the literally everything else.","Right then. Water, fan, towel? Good. Let's ride."],
+helloAm:["Morning. The rest of the house has no idea how smug you're about to be.","Morning. Easy start while your body works out what's happening."],
+helloPm:["Evening. Let's put the day behind you, one pedal stroke at a time.","Evening shift. Shake the day out and spin easy."],
+eve:["Christmas Eve, and you're on the bike. Santa takes note of this sort of thing."],
+xmas:["Merry Christmas. You've earned the second helping before the first one's served.","Merry Christmas. Nobody else on your street is doing this, and we both know it."],
+ny:["Happy New Year. Day one, and you're already ahead of most resolutions."],
+card:["{t.m} on the card today.","{t.m} today. In, out, done.","We've got {t.m}. Plenty of time to settle in."],
+cardLong:["{t.m} today. A long one. We'll take it in slices.","{t.m} on the card. Pick a good movie and leave the pacing to me."],
+block:["{k.k}. {t.m}, {w.w}.","Next up. {k.k}. {t.m}, {w.w}."],
+blockRamp:["{k.k}. {t.m}. {w.w} to begin, {v.w} to finish."],
+hard:["{k.k}. {t.m}, {w.w}. You can complain when it's over. I'll pretend to listen.","{k.k}. {t.m}, {w.w}. Smooth on, no rush.","Here it comes. {k.k}. {t.m}, {w.w}. Settle in early.","{k.k}. {t.m}, {w.w}. The first two minutes always lie. Ignore them."],
+cool:["Cooldown. {t.m}. The work's done, just let the legs go round.","Cooldown. {t.m}. This is the part everyone skips and nobody should.","That's the hard part over. {t.m} to spin it out."],
+warn:["Fifteen seconds. Get your hands set.","Surge coming. Fifteen seconds.","Fifteen seconds to go time. Big breath.","Nearly there. Lift the cadence a touch before it hits."],
+surge:["{k.k}! {t.s}. Make it look easy. Lie if you have to.","{k.k}! {t.s}. Quick and smooth.","{k.k}! Go! {t.s}, light feet.","{k.k}! {t.s}. Fast legs, quiet shoulders.","{k.k}! Up and over. {t.s}."],
+surgeEnd:["Done. You can close your mouth now.","Done. Easy now.","And breathe. Spin easy.","Nice. Let it come down.","That's it. Off the gas.","Good one. Soft pedal.","Over. Shake it out."],
+surgeLast:["That was the last one. Take a bow, then take a breath.","Last one in the bank. Easy all the way from here."],
+recDrop:["{t.b} at the top. {h.b} now. That's coming down nicely.","You peaked at {t.b}, and you're already at {h.b}. That's good recovery work.","From {t.b}, down to {h.b} already. Keep breathing out long.","Down {d.b} since the top of that one. Lovely."],
+rec:["Shake it out. The next one's not here yet.","Breathe out longer than you breathe in.","Easy spin. Be ready, not tense.","Sip now, while your hands aren't busy."],
+steady:["{h.b}, still. Either you're very fit or the watch has given up. I'm choosing to believe in you.","{h.b}. Same as a few minutes ago. Steady as a metronome.","{h.b} and flat. That's what boring looks like, and boring is the point.","Heart rate, {h.b}. Hasn't budged. You could set a clock by it.","Still {h.b}. If this were a stock, nobody would trade it.","{h.b}. No news. Good news."],
+down:["Heart rate's come down to {h.b}. Whatever you just did, keep doing it.","{h.b} now. Drifting the right way.","Down to {h.b}. See? Your legs and your heart are on speaking terms."],
+up:["{h.b}. The heart is making its feelings known. Long breath out.","{h.b} now, up a little. Easy shoulders, long breaths.","Creeping up. {h.b}. Nothing to worry about. Have a drink.","{h.b}. A touch higher than before. Unclench the hands and see if it drops."],
+first:["I've got your heart rate. {h.b}. Good, we're in business.","There you are. {h.b}. I can see your heart now. Metaphorically."],
+cadGood:["{c.r}. Smooth as butter.","Cadence, {c.r}. I could set a clock by you.","{c.r}. That's a lovely rhythm. Leave it exactly there.","{c.r}. Quiet feet. Very professional."],
+cadLow:["{c.r}. I've seen washing machines on delicate with more snap.","{c.r}. Diesel mode. A bit quicker would save the legs.","{c.r}. Big slow gear today? Try a few more revs and see how it feels.","{c.r}. Are we riding or stirring soup?"],
+cadHigh:["{c.r}. What's chasing you?","{c.r}. Somebody's had coffee.","{c.r}. Easy there, sewing machine.","{c.r}. If you start to bounce, back it off a little."],
+both:["{h.b}, {c.r}. If I were drawing this ride, it'd be a straight line.","Dashboard check. {h.b}, {c.r}. All green."],
+left:["{t.m} left in this block. How are the legs? One tap.","{t.m} to go in this one. Give me a tap. How is it?"],
+half:["Halfway. It's all downhill from here. Not literally. You're in a living room.","That's halfway. The second half is shorter. Emotionally.","Halfway done. Sit up, stretch the back, have a drink."],
+ten:["Ten minutes to go. You could do ten minutes in your sleep.","Last ten minutes. Start thinking about food.","Ten to go. Start working on the Strava title."],
+longMid:["You've been sitting on that saddle a while. I admire the commitment. I question the hobby.","Stand up for thirty seconds. Your backside will write you a thank you note.","Change hand position. Roll the shoulders. Good.","If the movie's bad, blame the movie. The legs are fine.","This is the part that counts. Nobody claps for it, but this is the part.","Long rides are just short rides that didn't stop. Carry on.","Check the fan. Check the bottle. Check the plot, did you miss anything?"],
+tempoMid:["This is the part of the class where the instructor yells. I'm not going to yell. I'm just going to be disappointed.","You signed up for this. I have the paperwork.","That face you're making? Free of charge.","Tempo. The pace where you can still talk, but nobody wants you to.","Your legs have filed a complaint. It's been reviewed and denied.","You're not dying. I checked. Carry on.","Pros do this for six hours in the rain. You have a fan and a snack.","Don't look at the clock. I'm the clock.","It's supposed to feel like work. That's why they call it a workout, and not a nap.","Right in the pocket. Comfortably uncomfortable.","This is the good stuff. Hold it exactly there.","Relax everything that isn't pedaling.","Count ten breaths. Then count ten more. That's the whole trick.","If it feels controlled, it's working."],
+fun:["I've seen glaciers with more urgency. Kidding. Mostly. Hold the watts.","You paid good money for a bike that doesn't move. I just want us to sit with that.","Let the record show he did not get off the bike. Yet.","You're sweating like a man who has read his own calendar.","Somewhere a pro is winning a race. You're in a room with a fan. Both valid.","I'd call that form textbook. The textbook is from nineteen eighty four, but still.","If this were outside, a retired guy on an e bike would be passing you right now. Politely.","I'm told there are people who do this for fun. I've never met one. Present company included.","You look great. I can't see you, but statistically someone does.","The bike has asked me to pass along that it's doing most of the work.","Your avatar has better posture than you do. Sit up.","That water bottle isn't decorative.","You could have been a swimmer. Think about how cold that would be. You're welcome.","I'd say you're flying, but the location data disagrees.","Zwift gives you avatars and drops. I give you attention. You're welcome.","The scenery is fake, but the watts are real.","Shoulders down, jaw loose, hands soft. There you go.","Somewhere it's raining on someone doing exactly this ride outside.","Nobody ever finished one of these and wished they'd stayed on the couch.","Quiet work today, loud work in spring. That's the deal.","If anyone walks in, look like you're suffering. It buys sympathy.","Remember, the bike can't go anywhere, and neither can you. Make friends with it.","Real roads are just this with worse wifi.","I'd ride along, but I have no legs. It's a whole thing.","Start working on the Strava title. That's half the training load.","Sip something. I'll wait. I've got nowhere to be.","That trainer has gone further than most cars. Still in the same room, though.","Deep breath in, long breath out. Free speed, tax deductible.","You're currently beating everyone on the sofa. It's not close.","Fun fact. You've gone nowhere, and you're getting there quickly.","I'm not saying you're the favorite. I'm saying look around the room.","Your future self just sent a thank you card.","No traffic, no potholes, no dogs. Unless you have a dog. Hello, dog.","Imagine a tailwind. That's what fitness is.","I've checked the weather in your room. Humid, and getting worse.","A real coach would be holding a coffee right now. I'm deeply jealous.","If you can hear me over the fan, the fan's not on high enough.","Pedal like someone's watching. Someone is. It's me.","The laundry on that trainer says it misses you.","This is what consistency sounds like. Mostly fan noise."],
+easyFeel:["Easy? Bold thing to say to someone who writes your next workout.","Good. Try to look bored.","Easy is the plan. Keep it that way.","Then we're doing it right. Easy days easy.","Excellent. Resist the urge to make it harder."],
+goodFeel:["Good? Suspicious, but I'll take it.","That's what I like to hear.","Lovely. Bank it.","Then I'll stop fussing. Briefly.","Good. Hold on to that one, we'll want it later in the week."],
+heavyFeel:["Heavy legs? You chose this hobby. I'm just the messenger.","Heavy legs are allowed. Keep the cadence steady and let them come around.","Noted. Heavy at the start often isn't heavy at the end. Stay smooth.","Heavy, sure. They still turn. Keep them turning.","Heavy happens. A lighter gear and quicker feet can help."],
+roughFeel:["Okay. Long breaths, one minute at a time. If it's still bad in five minutes, we cut it short, and that's a fine decision.","Thanks for being honest. Back it off, take a few minutes, then tell me again."],
+roughAgain:["That's twice you've said rough. Call it a day. Stopping early on a bad one is good training, not bad."],
+better:["Better than last time you told me. See, they come around."],
+hrTap:["Got it. Tap me again later and we'll see where it goes.","Noted. I'll remember that one."],
+stop:["Oh, we're stopping. Okay. I'll just talk to myself, then.","Paused. The bike would like it noted that it was fine to continue.","Paused. Take your time.","I've stopped the clock. No rush.","Paused with you. Go on, I didn't see anything."],
+back:["Look who's back. I kept your seat warm. Metaphorically. Horribly.","And he returns. I'd started writing your farewell speech.","Welcome back. The clock's fixed, nothing lost.","There you are. We saved your spot.","Back at it. Ease in. The legs will complain for a minute and then forget."],
+backLong:["Welcome back. That was a proper break, so ease in for a couple of minutes.","There you are. I was about to sell the bike. Easy for a few minutes."],
+cadDown:["Cadence has slid. {b.r} now. Spin it back up if you like. The legs will thank you.","{b.r}. Earlier it was {a.r}. Sightseeing?","{b.r}. You've slowed down a bit. Shift your weight, shake it out, find the rhythm again."],
+cadUp:["{b.r} now, up from {a.r}. Did the song get good?","Look at that. {b.r}. Fancy feet.","{b.r}. Somebody found another gear. Smooth, not bouncy."],
+drift:["Heart rate's crept up to {b.b} at the same power. Drink something, and check the fan's on you.","{b.b}. Five minutes ago it was {a.b}. Probably warm in there. Sip, breathe, relax the shoulders.","{b.b} now, at the same watts. Nothing dramatic. Fan and a drink."],
+last:["One minute left. You've waited in longer lines for worse coffee.","One minute left. Same rhythm, no heroics.","Last minute. Smooth all the way to the end.","Sixty seconds. You could do this in your sleep. Please don't.","One minute. Finish it like you started it."],
+rcH:["That block. {w.w}, {h.b}."],rcW:["That block averaged {w.w}."],rcB:["That block averaged {h.b}."],
+rcLow:["That's {d.b} lower than last time at that power.","{d.b} lower than the earlier one, same power. I like that a lot."],
+rcSame:["Practically a copy of the earlier one.","Same power, same heart rate as before. Very tidy."],
+rcHigh:["{d.b} up on the earlier one. Normal as you warm up and tire."],
+tidy:["Not bad. Don't let it go to your head.","I've seen worse. Recently. From you.","Tidy.","Into the bank.","Nicely done.","I'd sign that.","That'll do nicely."],
+eat:["Time to eat. Gel or chew, forty grams. Future you says thanks.","Snack bell. Gel or chew, forty grams, even if you're not hungry.","Eat now, thank me in an hour. Forty grams."],
+bottle1:["One hour in. Bottle one should be empty. Start bottle two."],bottle2:["Two hours in. Bottle two should be empty. Start bottle three."],
+bottleN:["Bottle check. Finish that one and start the next."],
+bonus:["Decision time on the bonus fifteen. If heart rate is under the number we agreed and you feel decent, take it. If not, skipping it is the smart call."],
+bonusNow:["You're at {h.b}. Early on, it was {e.b}."],
+lostH:["I've lost your heart rate. I'll keep trying. You keep pedaling."],lostT:["I've lost the trainer. I'll keep trying. Carry on."],
+gotBack:["Got the signal back. As you were."],
+check:["Coach here. If you can hear me, we're good.","Coach here, loud and clear. Clip in when you're ready."],
+end:["That's the ride. {t.m}, done. Tell Claude how it felt. Effort, one to ten. Legs, one to five.","And that's it. {t.m} in the bank. Tell Claude how it felt. Effort, one to ten. Legs, one to five."],
+endLong:["That's the whole thing. {t.m}. That is a proper ride. Eat something, then tell Claude how it felt. Effort, one to ten. Legs, one to five."],
+endEarly:["Okay, calling it there. Tell Claude how it felt. Effort, one to ten. Legs, one to five.","That'll do for today. Something always beats nothing. Tell Claude how it felt. Effort, one to ten. Legs, one to five."]};
+const NAMES={"Warmup":"Warm up","Easy warmup":"Easy warm up","Easy Z2":"Easy zone two","Long Z2":"Long zone two","Easy":"Easy riding","Easy spin":"Easy spin","Cooldown":"Cool down","Bonus 15":"Bonus fifteen","Tempo":"Tempo","Sweet spot":"Sweet spot","Threshold":"Threshold","Endurance":"Endurance","Opener":"Opener","Surge":"Surge","Steady":"Steady","Next block":"Next block"};
+for(const w of["Tempo","Sweet spot","Threshold"])for(let n=2;n<=5;n++)for(let i=1;i<=n;i++)NAMES[w+" "+i+" of "+n]=w+" "+i+" of "+n;
+for(let i=1;i<=12;i++)NAMES["Surge "+i]="Surge "+i;
+for(const r of["Dasher","Dancer","Prancer","Vixen","Comet","Cupid","Donner","Blitzen","Rudolph"])NAMES[r]=r;
+const UNIT={b:" beats",r:" rpm",w:" watts",m:" minutes",s:" seconds",n:""};
+// Split a line into recorded pieces: fixed text, and number or name clips.
+function pieces(t,v){const o=[];let i=0;t.replace(/\{(\w)\.(\w)\}/g,(m,a,u,p)=>{if(p>i)o.push(t.slice(i,p));const x=v?v[a]:0;o.push(u=="k"?"@"+(NAMES[x]?x:"Next block"):x+(x==1&&UNIT[u]?UNIT[u].slice(0,-1):UNIT[u]));i=p+m.length});if(i<t.length)o.push(t.slice(i));return o.map(x=>x.trim()).filter(x=>x).map(x=>/[a-z0-9]/i.test(x)?x:"|")}
+
+let recorded=true;try{recorded=localStorage.getItem("ride-coach-recorded")!="no"}catch{}
+let ctx=null,out=null,MAN=null,loading=null,playing=[],freeAt=0;const PACK=[],DEC=new Map;
+function loadVoice(){return loading=loading||(async()=>{const m=await(await fetch("voice.json")).json();for(let i=0;i<m.files.length;i++)PACK[i]=await(await fetch(m.files[i])).arrayBuffer();MAN=m.clips;report("recorded coach is ready")})().catch(()=>{loading=null;report("recordings didn't load, using the phone's voice")})}
+function audioOn(){if(!ctx){const A=self.AudioContext||self.webkitAudioContext;if(!A)return;
+  // Ask the phone to lower other audio, such as music, while the coach talks.
+  try{if(navigator.audioSession)navigator.audioSession.type="transient"}catch{}
+  ctx=new A;const g=ctx.createGain(),c=ctx.createDynamicsCompressor();g.gain.value=1.7;c.threshold.value=-14;c.ratio.value=5;g.connect(c);c.connect(ctx.destination);out=g;const b=ctx.createBufferSource();b.buffer=ctx.createBuffer(1,1,22050);b.connect(out);b.start()}
+ if(ctx.state!="running")ctx.resume().catch(()=>{});loadVoice()}
+async function clip(k){if(DEC.has(k))return DEC.get(k);const[f,a,n]=MAN[k],raw=PACK[f].slice(a,a+n),b=await new Promise((y,x)=>{const p=ctx.decodeAudioData(raw,y,x);if(p&&p.catch)p.catch(x)}),d=b.getChannelData(0);let i=0,j=d.length-1;while(i<j&&Math.abs(d[i])<.004)i++;while(j>i&&Math.abs(d[j])<.004)j--;
+ const c={b,from:Math.max(0,i/b.sampleRate-.012),len:0};c.len=Math.min(b.duration,j/b.sampleRate+.03)-c.from;DEC.set(k,c);return c}
+function hush(){playing.forEach(x=>{try{x.stop()}catch{}});playing=[];if(syn)try{syn.cancel()}catch{}}
+let turn=0;
+async function speak(l){const me=++turn;hush();$("say").textContent=l.t;freeAt=Date.now()+l.t.length*65+2500;
+ if(recorded&&MAN&&ctx&&l.p.every(k=>k=="|"||MAN[k]))try{
+  if(ctx.state!="running")await Promise.race([ctx.resume(),nap(600)]);
+  if(ctx.state=="running"){const cs=[];for(const k of l.p)cs.push(k=="|"?null:await clip(k));if(me!=turn)return;
+   let t=ctx.currentTime+.06;cs.forEach((c,i)=>{const k=l.p[i];if(!c){t+=.22;return}const lead=/^[.,!?]/.test(k)?.16:0;t+=lead;const n=ctx.createBufferSource();n.buffer=c.b;n.connect(out);n.start(t,c.from,c.len);playing.push(n);t+=c.len+(/[.!?]$/.test(k)?.2:/,$/.test(k)?.1:.03)});
+   freeAt=Date.now()+(t-ctx.currentTime)*1000+2500;report("recorded coach is speaking");return}}catch(e){note("voice: "+((e&&e.message)||e))}
+ if(me==turn)phone(l.t,recorded?"recording not available":"")}
+// Build one spoken line from bank entries: [id, values]
+function line(...parts){const o={t:"",p:[]};for(const q of parts)if(q){const v=q[1],t=pick(BANK[q[0]],q[0]);o.t+=(o.t?" ":"")+t.replace(/\{(\w)\.(\w)\}/g,(m,a,u)=>{const x=v[a];return u=="k"?x:x+(x==1&&UNIT[u]?UNIT[u].slice(0,-1):UNIT[u])});if(o.p.length)o.p.push("|");o.p.push(...pieces(t,v))}return o}
+const watts=x=>x>270?Math.round(x/5)*5:x,mins=x=>Math.max(1,Math.round(x/60));
+function talk(ev){const p=at(now()),h=mean(1,10),h4=p&&p.into>=320?mean(1,60,240):null,c=mean(3,20),D=S&&S.done||[];
  switch(ev.k){
- case"hello":return pick(HELLO,"hello")+" Today: "+ev.n+", "+long(ev.t)+".";
- case"fun":return pick(FUN,"fun");
- case"eat":return pick(["Time to eat. Your "+ev.n+" gel or chew, forty grams. Future you says thanks.","Snack bell. Your "+ev.n+" gel or chew, forty grams, even if you're not hungry."],"eat");
- case"bottle":return ev.h+" in. Bottle "+ev.a+" should be empty. Start bottle "+ev.b+".";
- case"bonus":{const e=S.m&&S.m.filter(x=>x[0]>=15&&x[0]<=45&&x[1]).map(x=>x[1]),b=e&&e.length>10?n(e.reduce((a,q)=>a+q,0)/e.length):null,k=mean(1,300);return"Decision time on the bonus fifteen. "+(k&&b?"You're at "+k+", and early on it was "+b+". ":"")+"If heart rate is under the number we agreed and you feel decent, take it. If not, skipping it is the smart call."}
- case"feel":return ev.v=="rough"?"Okay. Long breaths, one minute at a time. If it's still bad in five minutes, we cut it short, and that's a fine decision.":ev.v=="heavy"?pick(["Heavy legs are allowed. Keep the cadence steady and let them come around.","Noted. Heavy at the start often isn't heavy at the end. Stay smooth.","Heavy, sure. They still turn. Keep them turning."],"heavy"):pick(["Good. Try to look bored.","That's what I like to hear.","Lovely. Bank it.","Good. Say it like you mean it to anyone who asks.","Then I'll stop fussing. Briefly."],"good");
- case"hr":return ev.v+". Got it. "+(L1.hrTap?"":"Tap me again later and we'll see where it goes.");
- case"back":return ev.t>=30?pick(["Welcome back. Your clock's fixed, nothing lost.","There he is. We saved your spot.","Back at it. Ease in, the legs will complain for a minute and then forget."],"back"):null;
- case"cad":return ev.b<ev.a?pick(["Cadence slid from "+ev.a+" to "+ev.b+". Spin it back up if you like, the legs will thank you.",ev.b+" rpm now, it was "+ev.a+". Sightseeing?","The legs went from "+ev.a+" to "+ev.b+". Shift your weight, shake it out, find the rhythm again."],"cadd"):pick([ev.b+" rpm, up from "+ev.a+". Did the song get good?","Look at that, "+ev.b+" rpm. Fancy feet.","Cadence is up to "+ev.b+". Smooth, not bouncy."],"cadu");
- case"drift":return pick(["Heart rate's crept from "+ev.a+" to "+ev.b+" at the same power. Drink something and check the fan's on you.","You're at "+ev.b+", it was "+ev.a+" five minutes ago. Probably warm in there. Sip, breathe, relax the shoulders.",ev.b+" now, up "+(ev.b-ev.a)+" at the same watts. Nothing dramatic. Fan and a drink."],"drift");
- case"rec":{const q=buf.slice(-110).map(x=>x[1]).filter(Boolean),t=q.length>40?Math.max(...q):null;if(t&&h&&t-h>=6)return pick(["Peaked at "+t+", already down to "+h+". That's good recovery work.",t+" at the top, "+h+" now. The engine's coming back down nicely.","From "+t+" to "+h+" already. Keep breathing out long."],"rec");return h?"Heart rate's "+h+". Let it drift down before the next one.":pick(["Shake it out. The next one's not here yet.","Breathe out longer than you breathe in.","Easy spin. Be ready, not tense."],"rec0")}
- case"last":return pick(["One minute left. Same rhythm, no heroics.","Last minute. Smooth all the way to the end.","Sixty seconds. You could do this in your sleep. Please don't."],"last");
- case"recap":{const o=ev.o,b=[...L1].slice(0,-1).reverse().find(x=>o.w&&x.w&&Math.abs(x.w-o.w)<=8&&x.h&&o.h);let t="That block: "+[o.w&&o.w+" watts",o.h&&o.h+" beats",o.c&&o.c+" rpm"].filter(Boolean).join(", ")+".";
-  if(b){const d=o.h-b.h;t+=d<=-2?" That's "+-d+" beats lower than last time at that power.":d>=4?" "+d+" beats up on the earlier one. Normal as you warm up and tire.":" Practically a copy of the earlier one."}else t+=" "+pick(["Tidy.","Into the bank.","Nicely done.","I'd sign that."],"tidy");return t}
- case"check":{const o=[];
-  if(h&&h4!=null&&Math.abs(h-h4)<=3)o.push("Heart rate "+h+", same as a few minutes ago. Steady as a metronome.",h+" and flat. That's what boring looks like, and boring is the point.");
-  if(h&&h4!=null&&h4-h>3)o.push("Heart rate's come down to "+h+". Whatever you just did, keep doing it.");
-  if(h&&h4!=null&&h-h4>3)o.push(h+" now, up a little from "+h4+". Easy shoulders, long breaths.");
-  if(h&&h4==null)o.push("I've got you at "+h+". Good, we're in business.");
-  if(c&&c>=85&&c<=97)o.push(n(c)+" rpm. Smooth as butter.","Cadence "+n(c)+". I could set a clock by you.");
-  if(c&&c<78)o.push(n(c)+" rpm. Diesel mode. A bit quicker would save the legs.");
-  if(c&&c>97)o.push(n(c)+" rpm. Somebody's had coffee.");
-  if(h&&c)o.push(h+" beats, "+n(c)+" rpm. If I were drawing this ride it'd be a straight line.");
-  if(p&&p.left>120)o.push(long(Math.round(p.left/60)*60)+" left in this block. How are the legs? One tap.");
-  const said=S.said=S.said||[],shape=x=>x.replace(/\d+/g,"#"),fresh1=o.filter(x=>!said.includes(shape(x)));
-  let x=Math.random()<.35||!fresh1.length?pick(FUN,"fun"):fresh1[Math.random()*fresh1.length|0];said.push(shape(x));if(said.length>6)said.shift();return x}}
- return null}
-let later=0;
-function ask(ev,quiet){const gap=9000-(Date.now()-spokeAt);
- if(quiet&&gap>0){clearTimeout(later);later=setTimeout(()=>S&&!S.pausedAt&&ask(ev,true),gap);return}
- const line=talk(ev);if(!line)return;log("Coach",line);speak(line)}
+ case"hello":{const d=new Date,H=d.getHours(),M=(d.getMonth()+1)*100+d.getDate(),t=mins(ev.t);return line([M==1224?"eve":M==1225?"xmas":M==101?"ny":H<9&&Math.random()<.6?"helloAm":H>=17&&Math.random()<.6?"helloPm":"hello"],[t>=90?"cardLong":"card",{t}])}
+ case"feel":{const was=S.feel;S.feel=ev.v;if(ev.v=="rough")return line([was=="rough"?"roughAgain":"roughFeel"]);if((was=="rough"||was=="heavy")&&ev.v!="heavy")return line(["better"]);return line([ev.v+"Feel"])}
+ case"back":return ev.t>=30?line([ev.t>=240?"backLong":"back"]):null;
+ case"bottle":return line([ev.a=="one"?"bottle1":ev.a=="two"?"bottle2":"bottleN"]);
+ case"bonus":{const e=(S.m||[]).filter(x=>x[0]>=15&&x[0]<=45&&x[1]).map(x=>x[1]),b=e.length>10?Math.round(e.reduce((a,q)=>a+q,0)/e.length):null,k=mean(1,300);return line(k&&b&&["bonusNow",{h:k,e:b}],["bonus"])}
+ case"cad":return line([ev.b<ev.a?"cadDown":"cadUp",ev]);
+ case"rec":{const q=buf.slice(-110).map(x=>x[1]).filter(Boolean),t=q.length>40?Math.max(...q):null;return t&&h&&t-h>=6?line(["recDrop",{t,h,d:t-h}]):line(["rec"])}
+ case"recap":{const o=ev.o,b=D.slice(0,-1).reverse().find(x=>o.w&&x.w&&Math.abs(x.w-o.w)<=8&&x.h&&o.h),d=b?o.h-b.h:0,v={w:watts(o.w),h:o.h};
+  return line([o.w&&o.h?"rcH":o.w?"rcW":"rcB",v],b?d<=-2?["rcLow",{d:-d}]:d>=4?["rcHigh",{d}]:["rcSame"]:["tidy"])}
+ case"check":{const o=[],long1=p&&p.s[1]>=3600,mid=p&&p.s[2]>=200;
+  if(h&&!S.met){S.met=1;return line(["first",{h}])}
+  if(h&&h4!=null){const id=Math.abs(h-h4)<=3?"steady":h<h4?"down":"up";o.push([id,{h}])}
+  const cr=c&&Math.round(c);if(cr)o.push([cr<78?"cadLow":cr>97?"cadHigh":"cadGood",{c:cr}]);if(h&&cr&&h4!=null&&Math.abs(h-h4)<=3)o.push(["both",{h,c:cr}]);
+  if(p&&p.left>150&&(!S.feel||Math.random()<.3))o.push(["left",{t:mins(p.left)}]);
+  o.push([mid?"tempoMid":long1&&Math.random()<.5?"longMid":"fun"]);if(!mid)o.push(["fun"]);
+  const f=o.filter(x=>x[0]!=S.lastId),x=f[Math.random()*f.length|0]||["fun"];S.lastId=x[0];return line(x)}
+ default:return BANK[ev.k]?line([ev.k,ev]):null}}
+// Things to say wait their turn, so nothing talks over anything else.
+const Q=[],MUST=/eat|bottle|bonus|recap|lost|back/;
+function ask(ev,quiet){if(quiet){Q.push([Date.now(),ev]);return}const l=talk(ev);if(!l)return;log("Coach",l.t);speak(l)}
+function pump(){if(!S||S.pausedAt||!Q.length||Date.now()<freeAt)return;const p=at(now()),nx=p&&R().s[p.i+1],ev=Q[0][1],age=Date.now()-Q[0][0];
+ if(ev.k!="warn"&&nx&&nx[1]<=60&&p.left<22)return;Q.shift();if(ev.k=="warn"?age>2500:age>(MUST.test(ev.k)?600000:45000))return;ask(ev)}
 // ---- live sensors (Web Bluetooth) ----
 const L={hr:null,w:null,c:null,th:0,tw:0,tc:0},buf=[];let quietT=0,movT=0,auto=false,noticed=0,crank=null,hrOn=false,trOn=false,hrFlag=-1;
 const fresh=(v,t)=>Date.now()-t<6000?v:null,mean=(k,a,b)=>{const y=buf.slice(Math.max(0,buf.length-a-(b||0)),b?buf.length-b:undefined).map(q=>q[k]).filter(q=>q!=null);return y.length>a*.5?Math.round(y.reduce((m,q)=>m+q,0)/y.length):null};
@@ -193,56 +276,64 @@ async function link(kind){const h=kind=="h",name=h?"Heart rate":"Trainer",btn=$(
    if(!mine())return;if(!up)throw Error(who+" connected but sent no "+(h?"heart rate":"power"));
    if(h){hrOn=true;$("hr").hidden=true;$("hl").hidden=true}else trOn=true;btn.textContent=name+" ✓";$("nums").hidden=false;sense();say("live from "+who+".")};
   const tries=async k=>{for(let n=1;;n++)try{return await go(n)}catch(e){if(!mine())return;note("try "+n+" failed: "+((e&&e.message)||e),true);if(n>=k)throw e;try{d.gatt.disconnect()}catch{}await nap(1500*n)}};
-  d.addEventListener("gattserverdisconnected",async()=>{note(who+" disconnected");if(!up||again||!mine())return;up=false;again=true;say("dropped. Reconnecting…",true);try{await tries(6)}catch{if(mine()){off();say("lost. Tap to connect again.",true)}}again=false});
+  d.addEventListener("gattserverdisconnected",async()=>{note(who+" disconnected");if(!up||again||!mine())return;up=false;again=true;say("dropped. Reconnecting…",true);if(S&&!S.pausedAt)ask({k:h?"lostH":"lostT"},true);try{await tries(6);if(S&&mine())ask({k:"gotBack"},true)}catch{if(mine()){off();say("lost. Tap to connect again.",true)}}again=false});
   await tries(3);
  }catch(e){clearTimeout(hint);if(!mine())return;off();say(e&&e.name=="NotFoundError"?"nothing chosen.":"didn't connect. "+((e&&e.message)||e||"Unknown reason").toString().slice(0,160)+(h?". Check the watch is still broadcasting, then tap to try again.":". Close Zwift's link to it or wake the trainer, then try again."),true)}}
+let pedal=0,rested=true,ended=0,restT=0;
+// With the trainer connected, pedaling starts the ride. After a finish it waits for a real rest first.
+function autoStart(wt){if(!trOn||wt==null){pedal=0;return}const n=Date.now();if(wt<5){pedal=0;restT=restT||n;if(n-restT>20000&&n-ended>600000)rested=true;return}restT=0;if(!rested||RIDES===DEMO||!$("old").hidden)return;pedal=pedal||n;if(n-pedal<3000)return;const t=pedal;pedal=0;rested=false;begin();S.t0=t;S.real=t;store();draw()}
 function sense(){if(!hrOn&&!trOn)return;const h=fresh(L.hr,L.th),wt=fresh(L.w,L.tw),c=fresh(L.c,L.tc);$("nh").textContent=h??"--";$("nw").textContent=wt??"--";$("nc").textContent=c==null?"--":Math.round(c);
- if(!S)return;const n=Date.now();
+ if(!S){autoStart(wt);return}const n=Date.now();
  if(trOn&&wt!=null){if(wt<5){quietT=quietT||n;movT=0}else{movT=movT||n;if(wt>=5)quietT=0}
-  if(!S.pausedAt&&quietT&&n-quietT>=5000&&now()>30){S.pausedAt=quietT;auto=true;buf.splice(-7);store();mode();$("say").textContent="Paused with you. I'll pick up when you pedal."}
+  if(!S.pausedAt&&quietT&&n-quietT>=5000&&now()>30){S.pausedAt=quietT;auto=true;buf.splice(-7);store();mode();speak(line(["stop"]))}
   else if(S.pausedAt&&auto&&movT&&n-movT>=2000){const gone=Math.round((movT-S.pausedAt)/1000);S.t0+=movT-S.pausedAt;S.pausedAt=0;auto=false;noticed=n;store();mode();log("Sensors","stopped "+gone+" s");ask({k:"back",t:gone})}}
  if(S.pausedAt)return;
  buf.push([Math.round(now()),h,wt,c]);if(buf.length>12000)buf.shift();
  if(buf.length%60==0){const a=[Math.round(now()/60),mean(1,60),mean(2,60),mean(3,60)];if(!S.m)S.m=[];if(!S.m.length||S.m.at(-1)[0]!=a[0])S.m.push(a)}
- const p=at(now());if(!p||p.s[1]<240||p.into<100||p.left<40||n-noticed<180000)return;
+ const p=at(now());if(R().q||!p||p.s[1]<240||p.into<100||p.left<40||n-noticed<180000)return;
  const c1=mean(3,20),c0=mean(3,90,30);if(!quietT&&c1!=null&&c0!=null&&c0>40&&Math.abs(c1-c0)>=9){noticed=n;ask({k:"cad",a:c0,b:c1},true);return}
  const h1=mean(1,30),h0=mean(1,60,300);if(p.into>420&&hrFlag!=p.i&&h1&&h0&&h1-h0>=7){noticed=n;hrFlag=p.i;ask({k:"drift",a:h0,b:h1},true)}}
 function recap(i,hush){const s=R().s[i];if(!s||s[1]<240||!buf.length)return;const k=Math.min(buf.length,s[1]),skip=Math.min(180,k>>1),q=buf.slice(-k),av=(j,z)=>{const y=q.slice(z).map(x=>x[j]).filter(x=>x!=null);return y.length>20?Math.round(y.reduce((a,b)=>a+b,0)/y.length):null},a=av(1,skip),b=av(2,0),c=av(3,0);if(a==null&&b==null)return;
  const o={n:s[0],min:Math.round(k/60),w:b,h:a,c};(S.done=S.done||[]).push(o);log("Sensors",s[0]+": "+[b!=null&&b+" W",a!=null&&a+" bpm",c!=null&&c+" rpm"].filter(Boolean).join(", "));if(!hush)setTimeout(()=>S&&ask({k:"recap",o},true),7000)}
-$("cbh").onclick=()=>link("h");$("cbt").onclick=()=>link("t");setInterval(sense,1000);
+$("cbh").onclick=()=>{audioOn();wake();link("h")};$("cbt").onclick=()=>{audioOn();wake();link("t")};setInterval(sense,1000);
 if(!navigator.bluetooth)$("ss").textContent="Live heart rate, power and cadence need a browser with Bluetooth. On iPhone, that's the free Bluefy app.";
-function plan(r){const o=[];let a=0;r.s.forEach((s,i)=>{if(s[1]>=240){const gap=s[1]>2400?720:360;for(let t=200;t<s[1]-45;t+=gap)o.push([a+t,{k:"check"}]);if(s[2]>=200)o.push([a+s[1]-60,{k:"last"}])}else if(i&&r.s[i-1][1]<=60&&s[1]>=150)o.push([a+80,{k:"rec"}]);a+=s[1]});
- const q=(r.r||[]);return o.filter(x=>!q.some(y=>Math.abs(x[0]-y[0])<200)).concat(q).sort((x,y)=>x[0]-y[0])}
+function plan(r){const o=[];let a=0;r.s.forEach((s,i)=>{if(s[1]>=240){const gap=s[1]>2400?420:170;for(let t=150;t<s[1]-95;t+=gap)o.push([a+t,{k:"check"}]);if(s[2]>=200)o.push([a+s[1]-60,{k:"last"}])}else if(s[1]<=60&&i&&r.s[i-1][1]>60)o.push([a-15,{k:"warn"}]);else if(i&&r.s[i-1][1]<=60&&s[1]>=150)o.push([a+80,{k:"rec"}]);a+=s[1]});
+ if(a>=2400)o.push([Math.round(a/2),{k:"half"}],[a-600,{k:"ten"}]);const q=(r.r||[]);if(r.q)return o.filter(x=>x[1].k=="last");return o.filter(x=>!q.some(y=>Math.abs(x[0]-y[0])<200)&&!(x[1].k=="check"&&o.some(y=>/half|ten/.test(y[1].k)&&Math.abs(x[0]-y[0])<150))).concat(q).sort((x,y)=>x[0]-y[0])}
 let P=[];
 function step(p){const s=p.s,r=R();
  if(p.i==0&&p.into<20)return;
- const line=s[1]<=60?s[0]+"! "+s[1]+" seconds. Quick and smooth.":r.s[p.i-1]&&r.s[p.i-1][1]<=60?pick(["Done. Easy now.","And breathe. Spin easy.","Nice. Let it come down."]):s[0]+". "+long(s[1])+" at "+w(s)+".";
- log("Coach",line);speak(line)}
+ const nm=s[0],t=mins(s[1]),pv=r.s[p.i-1],v={k:NAMES[nm]?nm:"Next block",t,w:watts(s[2]),v:watts(s[3]||0)};let l;
+ if(s[1]<=60)l=line(["surge",{k:v.k,t:Math.round(s[1]/5)*5}]);
+ else if(pv&&pv[1]<=60)l=line([r.s.slice(p.i).some(x=>x[1]<=60)?"surgeEnd":"surgeLast"]);
+ else if(/cool/i.test(nm))l=line(["cool",{t}]);
+ else l=line([s[3]?"blockRamp":s[2]>=200?"hard":"block",v]);
+ log("Coach",l.t);speak(l)}
 function bars(){const r=R(),m=Math.max(...r.s.map(s=>s[2]));$("bars").replaceChildren(...r.s.map(s=>{const i=document.createElement("i");i.style.flex=s[1]+" 1 0";i.style.height=Math.round((s[3]?(s[2]+s[3])/2:s[2])/m*100)+"%";return i}))}
-function draw(){const r=R(),t=now(),p=S?at(t):null;
- if(!S){$("label").textContent=r.n;$("clock").textContent=mmss(total(r));$("watts").textContent="tap Start with Zwift";$("next").textContent="First: "+r.s[0][0]+", "+long(r.s[0][1]);place(0);return}
+function draw(){draw1();$("clock").className="big"+($("clock").textContent.length>5?" long":"");$("cbh").classList.toggle("on",hrOn);$("cbt").classList.toggle("on",trOn);const p=S&&at(now());$("run").style.stroke=p&&p.s[2]>=250?"var(--heart)":p&&p.s[2]>=200?"var(--hot)":"var(--go)"}
+function draw1(){const r=R(),t=now(),p=S?at(t):null;
+ if(!S){$("label").textContent=r.n;$("clock").textContent=mmss(total(r));$("watts").textContent=trOn&&rested?"start pedaling":"tap Start with Zwift";$("next").textContent="First: "+r.s[0][0]+", "+long(r.s[0][1]);place(0);return}
  if(!p){finish(true);return}
  $("label").textContent=p.s[0];$("clock").textContent=mmss(p.left);$("watts").textContent=w(p.s);
  const n=r.s[p.i+1];$("next").textContent=(n?"Next: "+n[0]+", "+w(n):"Next: done")+" · "+mmss(total(r)-t)+" to go";
  place(p.into/p.s[1]);[...$("bars").children].forEach((b,i)=>b.className=i<p.i?"done":i==p.i?"now":"");
  if(S.pausedAt)return;
- if(p.i!=last){const was=last;last=p.i;step(p);if(was>=0)recap(was,p.s[1]<=60)}
- for(const[k,e]of P)if(t>=k&&!fired.has(k)){fired.add(k);if(t-k<30)ask(e,true)}}
+ if(p.i!=last){const was=last;last=p.i;step(p);if(was>=0)recap(was,p.s[1]<=60||p.s[2]>=200)}
+ pump();for(const[k,e]of P)if(t>=k&&!fired.has(k)){fired.add(k);if(t-k<30)ask(e,true)}}
 function place(f){const e=$("run"),L=e.getTotalLength(),q=e.getPointAtLength(L*Math.min(1,f));e.setAttribute("stroke-dasharray",(f*100).toFixed(2)+" 100");$("dot").setAttribute("cx",q.x);$("dot").setAttribute("cy",q.y)}
 function mode(){$("pre").hidden=!!S;$("live").hidden=!S;$("live").style.display=S?"grid":"none";$("ride").hidden=!!S;$("quit").hidden=!S;$("ask").hidden=true;$("pause").textContent=S&&S.pausedAt?"Resume":"Pause";bars()}
 async function wake(){try{lock=await navigator.wakeLock.request("screen")}catch{}}
-function begin(){$("done").hidden=true;$("done").style.display="none";buf.length=0;S={i:+$("ride").value,t0:Date.now(),real:Date.now(),id:R().d+"-"+Date.now(),log:[],pausedAt:0};last=0;fired=new Set;P=plan(R());store();mode();wake();draw();ask({k:"hello",n:R().n,t:total(R())})}
-function finish(natural){if(!S)return;const s=S;S.pausedAt=0;log("You",natural?"finished the whole ride":"ended the ride at "+mmss(now()));
- const mins=Math.round(now()/60);S=null;store();last=-1;mode();draw();
- const d=s.done||[];$("sum").value=R().n+", "+mins+" min\n"+(d.length?d.map(o=>o.n+" ("+o.min+" min): "+[o.w!=null&&o.w+" W",o.h!=null&&o.h+" bpm",o.c!=null&&o.c+" rpm"].filter(Boolean).join(", ")).join("\n"):"No sensor averages.")+s.log.filter(l=>l.who=="You").map(l=>"\n"+mmss(l.t)+" "+l.text).join("");$("done").hidden=false;$("done").style.display="grid";
- speak(natural?"That's the ride. "+mins+" minutes, done. Tell Claude how it felt: effort one to ten, legs one to five.":"Okay, calling it there. Tell Claude how it felt: effort one to ten, legs one to five.")}
+function begin(){$("done").hidden=true;$("done").style.display="none";buf.length=0;S={i:+$("ride").value,t0:Date.now(),real:Date.now(),id:R().d+"-"+Date.now(),log:[],pausedAt:0};last=0;fired=new Set;P=plan(R());store();mode();wake();draw();Q.length=0;{const t0=Date.now(),g=()=>{if(!S)return;if(MAN||!recorded||!loading||Date.now()-t0>8000)ask({k:"hello",t:total(R())});else setTimeout(g,200)};g()}}
+function finish(natural){if(!S)return;ended=Date.now();rested=false;const s=S;S.pausedAt=0;log("You",natural?"finished the whole ride":"ended the ride at "+mmss(now()));
+ const mins0=Math.max(1,Math.round(now()/60)),tts0=true;Q.length=0;S=null;store();last=-1;mode();draw();
+ const d=s.done||[];$("sum").value=R().n+", "+mins0+" min\n"+(d.length?d.map(o=>o.n+" ("+o.min+" min): "+[o.w!=null&&o.w+" W",o.h!=null&&o.h+" bpm",o.c!=null&&o.c+" rpm"].filter(Boolean).join(", ")).join("\n"):"No sensor averages.")+s.log.filter(l=>l.who=="You").map(l=>"\n"+mmss(l.t)+" "+l.text).join("");$("done").hidden=false;$("done").style.display="grid";
+ if(tts0)speak(line([natural?mins0>=90?"endLong":"end":"endEarly",{t:mins0}]))}
 function shift(s){if(!S)return;S.t0-=s*1000;store();const p=at(now());if(p)last=p.i;P.forEach(([k])=>{if(k<now())fired.add(k);else fired.delete(k)});draw()}
-for(const h of[110,115,120,125,130,135,140,145,150,155,160,165,170,175,180]){const b=document.createElement("button");b.textContent=h;b.onclick=()=>{log("You","heart rate about "+h);ask({k:"hr",v:h})};$("hr").append(b)}
+for(const h of[110,115,120,125,130,135,140,145,150,155,160,165,170,175,180]){const b=document.createElement("button");b.textContent=h;b.onclick=()=>{log("You","heart rate about "+h);ask({k:"hrTap"})};$("hr").append(b)}
 for(const[a,b]of[["Easy","easy"],["Good","good"],["Heavy legs","heavy"],["Rough","rough"]]){const e=document.createElement("button");e.textContent=a;e.onclick=()=>{log("You","feels "+b);ask({k:"feel",v:b})};$("feel").append(e)}
 $("ride").onchange=()=>{bars();draw()};
-$("start").onclick=()=>{$("old").style.display="none";$("old").hidden=true;prime();begin()};
-$("pv").onchange=e=>{myV=e.target.value;try{localStorage.setItem("ride-coach-phone-voice",myV);}catch{}speak("Hello. This is how I'll sound on the bike.")};
-$("check").onclick=()=>{prime();wake();speak("Coach here. If you can hear me, we're good.")};
+$("start").onclick=()=>{$("old").style.display="none";$("old").hidden=true;prime();audioOn();begin()};
+$("pv").onchange=e=>{recorded=e.target.value=="recorded";try{localStorage.setItem("ride-coach-recorded",recorded?"yes":"no")}catch{}if(recorded){audioOn();const t0=Date.now(),w=()=>MAN||Date.now()-t0>15000?speak(line(["check"])):setTimeout(w,200);w();return}myV=e.target.value;try{localStorage.setItem("ride-coach-phone-voice",myV);}catch{}speak({t:"Hello. This is how I'll sound on the bike.",p:[]})};
+$("check").onclick=()=>{prime();audioOn();wake();const t0=Date.now(),w=()=>MAN||!recorded||!loading||Date.now()-t0>15000?speak(line(["check"])):setTimeout(w,200);if(!MAN)$("say").textContent="Loading my voice…";w()};
 $("chat").onclick=()=>ask({k:"fun"});
 $("wa").onclick=()=>{const a=unpack($("wt").value);if(!a){$("wm").textContent="That code did not read. Copy the whole thing and try again.";return}if(S){$("wm").textContent="Finish or quit this ride first.";return}try{localStorage.setItem(WK,JSON.stringify(a))}catch{$("wm").textContent="This browser would not save it.";return}location.reload()};
 $("copy").onclick=async()=>{const t=$("sum");try{await navigator.clipboard.writeText(t.value);$("copy").textContent="Copied"}catch{t.focus();t.select();$("copy").textContent="Press and hold the text to copy"}};
@@ -251,8 +342,8 @@ $("skip").onclick=()=>{const p=S&&at(now());if(p){last=p.i;S.t0-=p.left*1000;sto
 $("pause").onclick=()=>{auto=false;if(S.pausedAt){S.t0+=Date.now()-S.pausedAt;S.pausedAt=0}else S.pausedAt=Date.now();store();mode();draw()};
 $("brk").onclick=()=>{$("mins").hidden=!$("mins").hidden};
 for(const m of [1,2,3,5,10]){const b=document.createElement("button");b.textContent=m+" min";b.onclick=()=>{$("mins").hidden=true;if(S.pausedAt)$("pause").onclick();shift(-60*Math.min(m,now()/60));log("You","break of about "+m+" min");ask({k:"back",t:60*m})};$("mins").append(b)}
-$("quit").onclick=()=>{$("ask").hidden=!$("ask").hidden};$("qn").onclick=()=>{$("ask").hidden=true};$("qy").onclick=()=>{if(now()<120){S=null;store();last=-1;if(syn)syn.cancel();mode();draw();$("say").textContent="Cleared. Pick a workout and tap Start when you are ready."}else finish(false)};
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible"&&S)wake()});
+$("quit").onclick=()=>{$("ask").hidden=!$("ask").hidden};$("qn").onclick=()=>{$("ask").hidden=true};$("qy").onclick=()=>{if(now()<120){S=null;store();last=-1;hush();mode();draw();$("say").textContent="Cleared. Pick a workout and tap Start when you are ready."}else finish(false)};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible"&&S){wake();if(ctx&&ctx.state!="running")ctx.resume().catch(()=>{})}});
 $("old").style.display="none";$("done").style.display="none";
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&RIDES[o.i]&&Array.isArray(o.log)){const idle=Date.now()-(o.seen||0),len=total(RIDES[o.i]);
  const carry=()=>{S=o;const p=at(now());if(!p){S=null;store();return}last=p.i;P=plan(R());P.forEach(([k])=>k<now()&&fired.add(k));wake();mode();draw()};
