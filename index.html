@@ -85,6 +85,7 @@ summary{cursor:pointer;min-height:32px}
 <details class="note" id="add"><summary>Add workouts</summary><div style="display:grid;gap:8px;padding-top:8px"><p class="note">Paste the link or code Claude gave you. It stays on this phone.</p><textarea id="wt" rows="3" aria-label="Workout link or code"></textarea><button id="wa" class="blue">Load workouts</button><p class="note" id="wm" aria-live="polite"></p></div></details>
 <section id="done" hidden style="display:grid;gap:8px"><p class="lab">Your ride, to paste to Claude</p><textarea id="sum" rows="6" readonly></textarea><button id="copy" class="blue">Copy</button></section>
 <label id="pvl" class="note" style="display:grid;gap:6px">Voice (pick one to hear it)<select id="pv"></select></label>
+<label class="note" style="display:grid;gap:6px">Recorded coach volume<select id="lv"><option value="0.6">Softer</option><option value="1">Loud</option><option value="1.7">Loudest</option></select></label>
 <p class="note" id="vs">Voice: not tested yet</p>
 <p class="note" id="info">&ldquo;Recorded coach&rdquo; should play even in silent mode, but may pause your music. &ldquo;Over music&rdquo; needs silent mode off. Took a break? Leave this running and tap &ldquo;I took a break&rdquo; when you are back. Stops if your phone locks: set Auto-Lock to Never while you ride. Sharp pain, dizziness or chest discomfort? Stop riding and get help.</p>
 </main>
@@ -198,7 +199,9 @@ function pieces(t,v){const o=[];let i=0;t.replace(/\{(\w)\.(\w)\}/g,(m,a,u,p)=>{
 
 // "solo" plays like a video, so silent mode does not mute it. "mix" plays alongside music but silent mode mutes it.
 let recorded="solo";try{const v=localStorage.getItem("ride-coach-recorded");recorded=v=="no"?"":v=="mix"?"mix":"solo"}catch{}
-let EL=null,elUrl="";const DC=(()=>{const A=self.OfflineAudioContext||self.webkitOfflineAudioContext;try{return A?new A(1,1,44100):null}catch{return null}})();
+let EL=null,elUrl="",loud=1;try{const v=+localStorage.getItem("ride-coach-loud");if([.6,1,1.7].includes(v))loud=v}catch{}
+// Music needs a stronger voice: trim the rumble, lift the consonants, then push it up against a soft ceiling.
+const drive=()=>(recorded=="mix"?5:2.6)*loud,curve=()=>{const c=new Float32Array(4097),d=drive();for(let i=0;i<4097;i++)c[i]=Math.tanh((i/2048-1)*d)*.97;return c};let shape=null;const DC=(()=>{const A=self.OfflineAudioContext||self.webkitOfflineAudioContext;try{return A?new A(1,1,44100):null}catch{return null}})();
 function wav(f,sr){const n=f.length,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);return new Blob([v.buffer],{type:"audio/wav"})}
 function playEl(blob){const u=URL.createObjectURL(blob);EL.src=u;if(elUrl)URL.revokeObjectURL(elUrl);elUrl=u;return EL.play()}
 let ctx=null,out=null,MAN=null,loading=null,playing=[],freeAt=0;const PACK=[],DEC=new Map;
@@ -206,7 +209,7 @@ function loadVoice(){return loading=loading||(async()=>{const m=await(await fetc
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}}
 // Must run inside a tap: phones only let a page make sound after one.
 function audioOn(){if(recorded=="mix"){session("transient");if(!ctx){const A=self.AudioContext||self.webkitAudioContext;if(!A)return;
-  ctx=new A;const g=ctx.createGain(),c=ctx.createDynamicsCompressor();g.gain.value=1.7;c.threshold.value=-14;c.ratio.value=5;g.connect(c);c.connect(ctx.destination);out=g;const b=ctx.createBufferSource();b.buffer=ctx.createBuffer(1,1,22050);b.connect(out);b.start()}
+  ctx=new A;const hp=ctx.createBiquadFilter(),pk=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=130;pk.type="peaking";pk.frequency.value=2800;pk.Q.value=.8;pk.gain.value=4;shape=ctx.createWaveShaper();shape.curve=curve();shape.oversample="2x";hp.connect(pk);pk.connect(shape);shape.connect(ctx.destination);out=hp;const b=ctx.createBufferSource();b.buffer=ctx.createBuffer(1,1,22050);b.connect(out);b.start()}
   if(ctx.state!="running")ctx.resume().catch(()=>{})}
  else if(recorded){session("playback");if(!EL){EL=new Audio;EL.setAttribute("playsinline","");playEl(wav(new Float32Array(2400),24000)).catch(e=>note("sound unlock: "+((e&&e.message)||e)))}}
  if(recorded)loadVoice()}
@@ -218,7 +221,7 @@ async function speak(l){const me=++turn;hush();$("say").textContent=l.t;freeAt=D
  const have=recorded&&MAN&&DC&&l.p.length&&l.p.every(k=>k=="|"||MAN[k]);
  if(have&&recorded=="solo"&&EL)try{const cs=[];for(const k of l.p)cs.push(k=="|"?null:await clip(k));if(me!=turn)return;
   const at0=[];let t=.05,sr=44100;cs.forEach((c,i)=>{const k=l.p[i];if(!c){t+=.22;return}sr=c.b.sampleRate;if(/^[.,!?]/.test(k))t+=.16;at0.push([c,t]);t+=c.len+(/[.!?]$/.test(k)?.2:/,$/.test(k)?.1:.03)});
-  const mix=new Float32Array(Math.ceil(t*sr)+1);for(const[c,a]of at0){const d=c.b.getChannelData(0),f=c.from*sr|0,n=c.len*sr|0,o=a*sr|0;for(let i=0;i<n;i++)mix[o+i]+=Math.tanh(d[f+i]*1.8)*.97}
+  const dr=drive(),mix=new Float32Array(Math.ceil(t*sr)+1);for(const[c,a]of at0){const d=c.b.getChannelData(0),f=c.from*sr|0,n=c.len*sr|0,o=a*sr|0;for(let i=0;i<n;i++)mix[o+i]+=Math.tanh(d[f+i]*dr)*.97}
   await Promise.race([playEl(wav(mix,sr)),nap(4000).then(()=>{throw Error("the phone did not start the sound")})]);if(me!=turn)return;freeAt=Date.now()+t*1000+2500;report("recorded coach is speaking");return}catch(e){if(me!=turn)return;note("recorded voice: "+((e&&e.message)||e))}
  if(have&&recorded=="mix"&&ctx)try{
   if(ctx.state!="running")await Promise.race([ctx.resume(),nap(600)]);
@@ -345,6 +348,7 @@ $("ride").onchange=()=>{bars();draw()};
 $("start").onclick=()=>{$("old").style.display="none";$("old").hidden=true;prime();audioOn();begin()};
 $("pv").onchange=e=>{recorded=e.target.value=="recorded"?"solo":e.target.value=="mix"?"mix":"";hush();try{localStorage.setItem("ride-coach-recorded",recorded||"no")}catch{}if(recorded){audioOn();const t0=Date.now(),w=()=>MAN||Date.now()-t0>60000?speak(line(["check"])):setTimeout(w,200);w();return}myV=e.target.value;try{localStorage.setItem("ride-coach-phone-voice",myV);}catch{}speak({t:"Hello. This is how I'll sound on the bike.",p:[]})};
 $("check").onclick=()=>{prime();audioOn();wake();const t0=Date.now(),w=()=>MAN||!recorded||!loading||Date.now()-t0>60000?speak(line(["check"])):setTimeout(w,200);if(!MAN)$("say").textContent="Loading my voice…";w()};
+$("lv").value=String(loud);$("lv").onchange=e=>{loud=+e.target.value;try{localStorage.setItem("ride-coach-loud",loud)}catch{}audioOn();if(shape)shape.curve=curve();if(MAN&&recorded)speak(line(["check"]))};
 $("chat").onclick=()=>ask({k:"fun"});
 $("wa").onclick=()=>{const a=unpack($("wt").value);if(!a){$("wm").textContent="That code did not read. Copy the whole thing and try again.";return}if(S){$("wm").textContent="Finish or quit this ride first.";return}try{localStorage.setItem(WK,JSON.stringify(a))}catch{$("wm").textContent="This browser would not save it.";return}location.reload()};
 $("copy").onclick=async()=>{const t=$("sum");try{await navigator.clipboard.writeText(t.value);$("copy").textContent="Copied"}catch{t.focus();t.select();$("copy").textContent="Press and hold the text to copy"}};
