@@ -268,7 +268,11 @@ function gotHR(e){const v=e.target.value;if(!v||v.byteLength<2)return;L.hr=v.get
 function gotCP(e){const v=e.target.value;if(!v||v.byteLength<4)return;const f=v.getUint16(0,true);L.w=v.getInt16(2,true);L.tw=Date.now();let o=4;if(f&1)o+=1;if(f&4)o+=2;if(f&16)o+=6;
  if(f&32&&v.byteLength>=o+4){const n=v.getUint16(o,true),t=v.getUint16(o+2,true);if(crank){const dn=(n-crank[0])&65535,dt=((t-crank[1])&65535)/1024;if(dn&&dt){const c=dn/dt*60;if(c<200){L.c=c;L.tc=Date.now();crank=[n,t,Date.now()]}}else if(Date.now()-crank[2]>2500){L.c=0;L.tc=Date.now()}}else crank=[n,t,Date.now()]}}
 function gotFT(e){const v=e.target.value;if(!v||v.byteLength<4)return;const f=v.getUint16(0,true);let o=2;if(!(f&1))o+=2;if(f&2)o+=2;if(f&4){L.c=v.getUint16(o,true)/2;L.tc=Date.now();o+=2}if(f&8)o+=2;if(f&16)o+=3;if(f&32)o+=2;if(f&64&&Date.now()-L.tw>3000){L.w=v.getInt16(o,true);L.tw=Date.now()}}
-async function sub(srv,svc,ch,fn){note("finding "+svc);const sv=await within(srv.getPrimaryService(svc),10000,"Finding the "+svc.replace(/_/g," ")+" signal"),c=await within(sv.getCharacteristic(ch),10000,"Opening the "+svc.replace(/_/g," ")+" signal");
+// Full IDs, because Bluefy does not know every short name (it rejected "fitness_machine").
+const U=x=>"0000"+x+"-0000-1000-8000-00805f9b34fb",CPS=U("1818"),FTM=U("1826"),LABEL={[CPS]:"power",[FTM]:"fitness machine"};
+async function askTrainer(){const all={optionalServices:[CPS,FTM]},ways=[{filters:[{services:[CPS]},{services:[FTM]},{namePrefix:"KICKR"},{namePrefix:"Wahoo"}],...all},{filters:[{services:[CPS]}],...all},{filters:[{services:["cycling_power"]}]}];
+ for(let i=0;;i++)try{return await navigator.bluetooth.requestDevice(ways[i])}catch(e){note("trainer search "+(i+1)+": "+((e&&e.name)||"")+" "+((e&&e.message)||e),true);if(i==ways.length-1||(e&&(e.name=="NotFoundError"||e.name=="AbortError"||/cancel/i.test(e.message||e))))throw e}}
+async function sub(srv,id,ch,fn){const svc=LABEL[id]||id;note("finding "+svc);const sv=await within(srv.getPrimaryService(id),10000,"Finding the "+svc.replace(/_/g," ")+" signal"),c=await within(sv.getCharacteristic(ch),10000,"Opening the "+svc.replace(/_/g," ")+" signal");
  let first=true;const on=e=>{const v=(e&&e.target&&e.target.value)||c.value;if(first){first=false;note("first data from "+svc+", "+(v?v.byteLength:"no")+" bytes")}fn({target:{value:v}})};
  c.addEventListener("characteristicvaluechanged",on);
  // Some browsers never settle this promise even though data flows, so data arriving is the real test.
@@ -280,19 +284,19 @@ async function link(kind){const h=kind=="h",name=h?"Heart rate":"Trainer",btn=$(
  const off=()=>{if(h){hrOn=false;$("hr").hidden=false;$("hl").hidden=false}else trOn=false;btn.textContent=idle};
  try{say("pick your "+(h?"watch or strap":"KICKR")+" from the list…");
   hint=setTimeout(()=>say("still waiting for the browser to hand over the device. If you already picked it, tap the button and pick it again.",true),25000);
-  d=await navigator.bluetooth.requestDevice(h?{filters:[{services:["heart_rate"]}]}:{filters:[{services:["cycling_power"]},{services:["fitness_machine"]}],optionalServices:["cycling_power","fitness_machine"]});
+  d=await(h?navigator.bluetooth.requestDevice({filters:[{services:["heart_rate"]}]}):askTrainer());
   clearTimeout(hint);if(!mine())return;
   const who=d.name||"sensor";let up=false,again=false;
   const go=async n=>{const t0=Date.now();say((n>1?"try "+n+", ":"")+"connecting to "+who+"…");
    const g=await within(d.gatt.connect(),12000,"Connecting");say("reached "+who+", asking for data…");
-   if(h)await sub(g,"heart_rate","heart_rate_measurement",gotHR);else{let ok=0,err;for(const x of[["cycling_power","cycling_power_measurement",gotCP],["fitness_machine","indoor_bike_data",gotFT]])try{await sub(g,...x);ok++}catch(e){err=err||e;note("no "+x[0]+": "+((e&&e.message)||e))}if(!ok)throw err}
+   if(h)await sub(g,"heart_rate","heart_rate_measurement",gotHR);else{let ok=0,err;for(const x of[[CPS,U("2a63"),gotCP],[FTM,U("2ad2"),gotFT]])try{await sub(g,...x);ok++}catch(e){err=err||e;note("no "+LABEL[x[0]]+": "+((e&&e.message)||e))}if(!ok)throw err}
    while(Date.now()-t0<30000&&mine()){if((h?L.th:Math.max(L.tw,L.tc))>=t0){up=true;break}await nap(250)}
    if(!mine())return;if(!up)throw Error(who+" connected but sent no "+(h?"heart rate":"power"));
    if(h){hrOn=true;$("hr").hidden=true;$("hl").hidden=true}else trOn=true;btn.textContent=name+" ✓";$("nums").hidden=false;sense();say("live from "+who+".")};
   const tries=async k=>{for(let n=1;;n++)try{return await go(n)}catch(e){if(!mine())return;note("try "+n+" failed: "+((e&&e.message)||e),true);if(n>=k)throw e;try{d.gatt.disconnect()}catch{}await nap(1500*n)}};
   d.addEventListener("gattserverdisconnected",async()=>{note(who+" disconnected");if(!up||again||!mine())return;up=false;again=true;say("dropped. Reconnecting…",true);if(S&&!S.pausedAt)ask({k:h?"lostH":"lostT"},true);try{await tries(6);if(S&&mine())ask({k:"gotBack"},true)}catch{if(mine()){off();say("lost. Tap to connect again.",true)}}again=false});
   await tries(3);
- }catch(e){clearTimeout(hint);if(!mine())return;off();say(e&&e.name=="NotFoundError"?"nothing chosen.":"didn't connect. "+((e&&e.message)||e||"Unknown reason").toString().slice(0,160)+(h?". Check the watch is still broadcasting, then tap to try again.":". Close Zwift's link to it or wake the trainer, then try again."),true)}}
+ }catch(e){clearTimeout(hint);if(!mine())return;off();say(e&&e.name=="NotFoundError"?"nothing chosen.":"didn't connect. "+((e&&e.message)||e||"Unknown reason").toString().slice(0,160)+(h?". Check the watch is still broadcasting, then tap to try again.":". Pedal a few turns to wake the trainer, then try again."),true)}}
 let pedal=0,rested=true,ended=0,restT=0;
 // With the trainer connected, pedaling starts the ride. After a finish it waits for a real rest first.
 function autoStart(wt){if(!trOn||wt==null){pedal=0;return}const n=Date.now();if(wt<5){pedal=0;restT=restT||n;if(n-restT>20000&&n-ended>600000)rested=true;return}restT=0;if(!rested||RIDES===DEMO||!$("old").hidden)return;pedal=pedal||n;if(n-pedal<3000)return;const t=pedal;pedal=0;rested=false;begin();S.t0=t;S.real=t;store();draw()}
