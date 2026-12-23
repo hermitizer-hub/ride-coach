@@ -232,7 +232,7 @@ async function speak(l){const me=++turn;hush();$("say").textContent=l.t;freeAt=D
 // Build one spoken line from bank entries: [id, values]
 function line(...parts){const o={t:"",p:[]};for(const q of parts)if(q){const v=q[1],t=pick(BANK[q[0]],q[0]);o.t+=(o.t?" ":"")+t.replace(/\{(\w)\.(\w)\}/g,(m,a,u)=>{const x=v[a];return u=="k"?x:x+(x==1&&UNIT[u]?UNIT[u].slice(0,-1):UNIT[u])});if(o.p.length)o.p.push("|");o.p.push(...pieces(t,v))}return o}
 const watts=x=>x>270?Math.round(x/5)*5:x,mins=x=>Math.max(1,Math.round(x/60));
-function talk(ev){const p=at(now()),h=mean(1,10),h4=p&&p.into>=320?mean(1,60,240):null,c=mean(3,20),D=S&&S.done||[];
+function talk(ev){const p=at(now()),h=mean(1,5),h4=p&&p.into>=320?mean(1,60,240):null,c=mean(3,5),D=S&&S.done||[];
  switch(ev.k){
  case"hello":{const d=new Date,H=d.getHours(),M=(d.getMonth()+1)*100+d.getDate(),t=mins(ev.t);return line([M==1224?"eve":M==1225?"xmas":M==101?"ny":H<9&&Math.random()<.6?"helloAm":H>=17&&Math.random()<.6?"helloPm":"hello"],[t>=90?"cardLong":"card",{t}])}
  case"feel":{const was=S.feel;S.feel=ev.v;if(ev.v=="rough")return line([was=="rough"?"roughAgain":"roughFeel"]);if((was=="rough"||was=="heavy")&&ev.v!="heavy")return line(["better"]);return line([ev.v+"Feel"])}
@@ -308,6 +308,8 @@ function sense(){if(!hrOn&&!trOn)return;const h=fresh(L.hr,L.th),wt=fresh(L.w,L.
  if(S.pausedAt)return;
  buf.push([Math.round(now()),h,wt,c]);if(buf.length>12000)buf.shift();
  if(buf.length%60==0){const a=[Math.round(now()/60),mean(1,60),mean(2,60),mean(3,60)];if(!S.m)S.m=[];if(!S.m.length||S.m.at(-1)[0]!=a[0])S.m.push(a)}
+ {const p=at(now());// Quick reaction: a clear cadence change held for 6 seconds, compared with the half minute before it.
+  if(p&&!R().q&&!quietT&&p.s[1]>=60&&p.into>=40&&p.left>15&&n-noticed>60000){const l=buf.slice(-6).map(q=>q[3]),a=mean(3,30,8);if(a>40&&l.length==6&&l.every(x=>x!=null&&x>30)&&(l.every(x=>x-a>=9)||l.every(x=>a-x>=9))){noticed=n;ask({k:"cad",a,b:mean(3,3)},true);return}}}
  const p=at(now());if(R().q||!p||p.s[1]<240||p.into<100||p.left<40||n-noticed<180000)return;
  const c1=mean(3,20),c0=mean(3,90,30);if(!quietT&&c1!=null&&c0!=null&&c0>40&&Math.abs(c1-c0)>=9){noticed=n;ask({k:"cad",a:c0,b:c1},true);return}
  const h1=mean(1,30),h0=mean(1,60,300);if(p.into>420&&hrFlag!=p.i&&h1&&h0&&h1-h0>=7){noticed=n;hrFlag=p.i;ask({k:"drift",a:h0,b:h1},true)}}
