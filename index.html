@@ -232,6 +232,8 @@ async function speak(l){const me=++turn;hush();$("say").textContent=l.t;freeAt=D
 // Build one spoken line from bank entries: [id, values]
 function line(...parts){const o={t:"",p:[]};for(const q of parts)if(q){const v=q[1],t=pick(BANK[q[0]],q[0]);o.t+=(o.t?" ":"")+t.replace(/\{(\w)\.(\w)\}/g,(m,a,u)=>{const x=v[a];return u=="k"?x:x+(x==1&&UNIT[u]?UNIT[u].slice(0,-1):UNIT[u])});if(o.p.length)o.p.push("|");o.p.push(...pieces(t,v))}return o}
 const watts=x=>x>270?Math.round(x/5)*5:x,mins=x=>Math.max(1,Math.round(x/60));
+// Cadence remarks are rare: at most one every 15 minutes, of any kind.
+const cadOK=()=>S&&now()-(S.cadAt??-600)>900;
 function talk(ev){const p=at(now()),h=mean(1,5),h4=p&&p.into>=320?mean(1,60,240):null,c=mean(3,5),D=S&&S.done||[];
  switch(ev.k){
  case"hello":{const d=new Date,H=d.getHours(),M=(d.getMonth()+1)*100+d.getDate(),t=mins(ev.t);return line([M==1224?"eve":M==1225?"xmas":M==101?"ny":H<9&&Math.random()<.6?"helloAm":H>=17&&Math.random()<.6?"helloPm":"hello"],[t>=90?"cardLong":"card",{t}])}
@@ -239,17 +241,17 @@ function talk(ev){const p=at(now()),h=mean(1,5),h4=p&&p.into>=320?mean(1,60,240)
  case"back":return ev.t>=30?line([ev.t>=240?"backLong":"back"]):null;
  case"bottle":return line([ev.a=="one"?"bottle1":ev.a=="two"?"bottle2":"bottleN"]);
  case"bonus":{const e=(S.m||[]).filter(x=>x[0]>=15&&x[0]<=45&&x[1]).map(x=>x[1]),b=e.length>10?Math.round(e.reduce((a,q)=>a+q,0)/e.length):null,k=mean(1,300);return line(k&&b&&["bonusNow",{h:k,e:b}],["bonus"])}
- case"cad":return line([ev.b<ev.a?"cadDown":"cadUp",ev]);
+ case"cad":if(!cadOK())return null;S.cadAt=now();return line([ev.b<ev.a?"cadDown":"cadUp",ev]);
  case"rec":{const q=buf.slice(-110).map(x=>x[1]).filter(Boolean),t=q.length>40?Math.max(...q):null;return t&&h&&t-h>=6?line(["recDrop",{t,h,d:t-h}]):line(["rec"])}
  case"recap":{const o=ev.o,b=D.slice(0,-1).reverse().find(x=>o.w&&x.w&&Math.abs(x.w-o.w)<=8&&x.h&&o.h),d=b?o.h-b.h:0,v={w:watts(o.w),h:o.h};
   return line([o.w&&o.h?"rcH":o.w?"rcW":"rcB",v],b?d<=-2?["rcLow",{d:-d}]:d>=4?["rcHigh",{d}]:["rcSame"]:["tidy"])}
  case"check":{const o=[],long1=p&&p.s[1]>=3600,mid=p&&p.s[2]>=200;
   if(h&&!S.met){S.met=1;return line(["first",{h}])}
   if(h&&h4!=null){const id=Math.abs(h-h4)<=3?"steady":h<h4?"down":"up";o.push([id,{h}])}
-  const cr=c&&Math.round(c);if(cr)o.push([cr<78?"cadLow":cr>97?"cadHigh":"cadGood",{c:cr}]);if(h&&cr&&h4!=null&&Math.abs(h-h4)<=3)o.push(["both",{h,c:cr}]);
+  const cr=c&&cadOK()?Math.round(c):0;if(cr)o.push([cr<78?"cadLow":cr>97?"cadHigh":"cadGood",{c:cr}]);if(h&&cr&&h4!=null&&Math.abs(h-h4)<=3)o.push(["both",{h,c:cr}]);
   if(p&&p.left>150&&(!S.feel||Math.random()<.3))o.push(["left",{t:mins(p.left)}]);
   o.push([mid?"tempoMid":long1&&Math.random()<.5?"longMid":"fun"]);if(!mid)o.push(["fun"]);
-  const f=o.filter(x=>x[0]!=S.lastId),x=f[Math.random()*f.length|0]||["fun"];S.lastId=x[0];return line(x)}
+  const f=o.filter(x=>x[0]!=S.lastId),x=f[Math.random()*f.length|0]||["fun"];S.lastId=x[0];if(/cad|both/.test(x[0]))S.cadAt=now();return line(x)}
  default:return BANK[ev.k]?line([ev.k,ev]):null}}
 // Things to say wait their turn, so nothing talks over anything else.
 const Q=[],MUST=/eat|bottle|bonus|recap|lost|back/;
@@ -273,7 +275,7 @@ const U=x=>"0000"+x+"-0000-1000-8000-00805f9b34fb",CPS=U("1818"),FTM=U("1826"),L
 async function askTrainer(){const all={optionalServices:[CPS,FTM]},ways=[{filters:[{services:[CPS]},{services:[FTM]},{namePrefix:"KICKR"},{namePrefix:"Wahoo"}],...all},{filters:[{services:[CPS]}],...all},{filters:[{services:["cycling_power"]}]}];
  for(let i=0;;i++)try{return await navigator.bluetooth.requestDevice(ways[i])}catch(e){note("trainer search "+(i+1)+": "+((e&&e.name)||"")+" "+((e&&e.message)||e),true);if(i==ways.length-1||(e&&(e.name=="NotFoundError"||e.name=="AbortError"||/cancel/i.test(e.message||e))))throw e}}
 async function sub(srv,id,ch,fn){const svc=LABEL[id]||id;note("finding "+svc);const sv=await within(srv.getPrimaryService(id),10000,"Finding the "+svc.replace(/_/g," ")+" signal"),c=await within(sv.getCharacteristic(ch),10000,"Opening the "+svc.replace(/_/g," ")+" signal");
- let first=true;const on=e=>{const v=(e&&e.target&&e.target.value)||c.value;if(first){first=false;note("first data from "+svc+", "+(v?v.byteLength:"no")+" bytes")}fn({target:{value:v}})};
+ let first=true;const on=e=>{const v=(e&&e.target&&e.target.value)||c.value;if(first){first=false;note("first data from "+svc+", "+(v?v.byteLength:"no")+" bytes")}fn({target:{value:v}});paint()};
  c.addEventListener("characteristicvaluechanged",on);
  // Some browsers never settle this promise even though data flows, so data arriving is the real test.
  Promise.resolve(c.startNotifications()).then(()=>note(svc+" subscribed"),e=>note(svc+" subscribe failed: "+((e&&e.message)||e),true))}
@@ -300,7 +302,9 @@ async function link(kind){const h=kind=="h",name=h?"Heart rate":"Trainer",btn=$(
 let pedal=0,rested=true,ended=0,restT=0;
 // With the trainer connected, pedaling starts the ride. After a finish it waits for a real rest first.
 function autoStart(wt){if(!trOn||wt==null){pedal=0;return}const n=Date.now();if(wt<5){pedal=0;restT=restT||n;if(n-restT>20000&&n-ended>600000)rested=true;return}restT=0;if(!rested||RIDES===DEMO||!$("old").hidden)return;pedal=pedal||n;if(n-pedal<3000)return;const t=pedal;pedal=0;rested=false;begin();S.t0=t;S.real=t;store();draw()}
-function sense(){if(!hrOn&&!trOn)return;const h=fresh(L.hr,L.th),wt=fresh(L.w,L.tw),c=fresh(L.c,L.tc);$("nh").textContent=h??"--";$("nw").textContent=wt??"--";$("nc").textContent=c==null?"--":Math.round(c);
+// Show each reading the moment it arrives, with no averaging.
+function paint(){const h=fresh(L.hr,L.th),wt=fresh(L.w,L.tw),c=fresh(L.c,L.tc);$("nh").textContent=h??"--";$("nw").textContent=wt??"--";$("nc").textContent=c==null?"--":Math.round(c)}
+function sense(){if(!hrOn&&!trOn)return;const h=fresh(L.hr,L.th),wt=fresh(L.w,L.tw),c=fresh(L.c,L.tc);paint();
  if(!S){autoStart(wt);return}const n=Date.now();
  if(trOn&&wt!=null){if(wt<5){quietT=quietT||n;movT=0}else{movT=movT||n;if(wt>=5)quietT=0}
   if(!S.pausedAt&&quietT&&n-quietT>=5000&&now()>30){S.pausedAt=quietT;auto=true;buf.splice(-7);store();mode();speak(line(["stop"]))}
@@ -309,9 +313,9 @@ function sense(){if(!hrOn&&!trOn)return;const h=fresh(L.hr,L.th),wt=fresh(L.w,L.
  buf.push([Math.round(now()),h,wt,c]);if(buf.length>12000)buf.shift();
  if(buf.length%60==0){const a=[Math.round(now()/60),mean(1,60),mean(2,60),mean(3,60)];if(!S.m)S.m=[];if(!S.m.length||S.m.at(-1)[0]!=a[0])S.m.push(a)}
  {const p=at(now());// Quick reaction: a clear cadence change held for 6 seconds, compared with the half minute before it.
-  if(p&&!R().q&&!quietT&&p.s[1]>=60&&p.into>=40&&p.left>15&&n-noticed>60000){const l=buf.slice(-6).map(q=>q[3]),a=mean(3,30,8);if(a>40&&l.length==6&&l.every(x=>x!=null&&x>30)&&(l.every(x=>x-a>=9)||l.every(x=>a-x>=9))){noticed=n;ask({k:"cad",a,b:mean(3,3)},true);return}}}
+  if(p&&!R().q&&!quietT&&p.s[1]>=60&&p.into>=40&&p.left>15&&n-noticed>60000&&cadOK()){const l=buf.slice(-6).map(q=>q[3]),a=mean(3,30,8);if(a>40&&l.length==6&&l.every(x=>x!=null&&x>30)&&(l.every(x=>x-a>=12)||l.every(x=>a-x>=12))){noticed=n;ask({k:"cad",a,b:mean(3,3)},true);return}}}
  const p=at(now());if(R().q||!p||p.s[1]<240||p.into<100||p.left<40||n-noticed<180000)return;
- const c1=mean(3,20),c0=mean(3,90,30);if(!quietT&&c1!=null&&c0!=null&&c0>40&&Math.abs(c1-c0)>=9){noticed=n;ask({k:"cad",a:c0,b:c1},true);return}
+ const c1=mean(3,20),c0=mean(3,90,30);if(!quietT&&c1!=null&&c0!=null&&c0>40&&Math.abs(c1-c0)>=12&&cadOK()){noticed=n;ask({k:"cad",a:c0,b:c1},true);return}
  const h1=mean(1,30),h0=mean(1,60,300);if(p.into>420&&hrFlag!=p.i&&h1&&h0&&h1-h0>=7){noticed=n;hrFlag=p.i;ask({k:"drift",a:h0,b:h1},true)}}
 function recap(i,hush){const s=R().s[i];if(!s||s[1]<240||!buf.length)return;const k=Math.min(buf.length,s[1]),skip=Math.min(180,k>>1),q=buf.slice(-k),av=(j,z)=>{const y=q.slice(z).map(x=>x[j]).filter(x=>x!=null);return y.length>20?Math.round(y.reduce((a,b)=>a+b,0)/y.length):null},a=av(1,skip),b=av(2,0),c=av(3,0);if(a==null&&b==null)return;
  const o={n:s[0],min:Math.round(k/60),w:b,h:a,c};(S.done=S.done||[]).push(o);log("Sensors",s[0]+": "+[b!=null&&b+" W",a!=null&&a+" bpm",c!=null&&c+" rpm"].filter(Boolean).join(", "));if(!hush)setTimeout(()=>S&&ask({k:"recap",o},true),7000)}
